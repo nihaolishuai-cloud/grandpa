@@ -347,7 +347,7 @@
 
     <!-- 盲操手势提示（单手不看屏幕也能操作） -->
     <div class="gesture-tip" aria-label="盲操手势说明">
-      ✋ 盲操手势：<strong>长按屏幕任意处</strong>提问 ｜ <strong>右滑</strong>听早报 ｜ <strong>左滑</strong>听163803
+      ✋ 盲操手势：<strong>长按屏幕任意处</strong>提问 ｜ <strong>右滑</strong>听早报 ｜ <strong>左滑</strong>听专属基金/股票
     </div>
 
     <!-- 巨型语音主按钮（位于手机中下部，大拇指最顺手位置） -->
@@ -360,7 +360,7 @@
     <section class="quick-grid" aria-label="快捷播报按钮">
       <button id="btnMorning" class="btn-big" type="button">🌅 听今日股市早报</button>
       <button id="btnMarket" class="btn-big" type="button">📈 听今日大盘形势</button>
-      <button id="btn163803" class="btn-big" type="button">💰 听 163803 基金行情</button>
+      <button id="btn163803" class="btn-big" type="button">👈 听左滑专属（163803等）</button>
       <button id="btnWatchlist" class="btn-big" type="button">🛡️ 听爷爷的自选稳健股</button>
       <button id="btnRepeat" class="btn-big" type="button">🔁 再听一遍刚才的话</button>
       <button id="btnStop" class="btn-big stop" type="button">⏹️ 停止朗读</button>
@@ -399,11 +399,25 @@
       </div>
     </section>
 
-    <!-- 家人辅助配置：自选股管理 -->
+    <!-- 家人辅助配置：左滑专属播报 & 自选股管理 -->
     <details class="family-panel">
-      <summary>⚙️ 家人设置：管理爷爷的自选股票/基金</summary>
-      <p style="font-size:1rem;color:#DDD;margin:8px 0;">
-        默认已添加：红利低波ETF、工商银行、长江电力、中国移动、163803中银持续增长。可输入名称或6位代码添加。
+      <summary>⚙️ 家人设置：管理左滑播报 & 爷爷的自选</summary>
+
+      <h3 style="font-size:1.15rem;color:#FFD600;margin:12px 0 6px;">👈 左滑屏幕播报的基金 / 股票</h3>
+      <p style="font-size:0.98rem;color:#DDD;margin:4px 0 8px;">
+        爷爷向左滑动屏幕（或点“听左滑专属”）时，会依次播报这里的标的（默认包含 163803）。
+      </p>
+      <div id="leftSwipeChips" class="watchlist-items"></div>
+      <div class="input-row">
+        <input id="addLeftSwipeInput" class="ask-input" type="text" placeholder="输入名称或6位代码，如 110011 或 茅台" />
+        <button id="btnAddLeftSwipe" class="btn-submit" type="button">加到左滑</button>
+      </div>
+
+      <hr style="border:none;border-top:1px solid #444;margin:18px 0 12px;" />
+
+      <h3 style="font-size:1.15rem;color:#FFD600;margin:6px 0;">🛡️ 早报与自选稳健股列表</h3>
+      <p style="font-size:0.98rem;color:#DDD;margin:4px 0 8px;">
+        默认已添加：红利低波ETF、工商银行、长江电力、中国移动、163803。可输入名称或6位代码添加。
       </p>
       <div id="watchlistChips" class="watchlist-items"></div>
       <div class="input-row">
@@ -457,7 +471,29 @@
         } catch (e) {}
       }
 
+      const DEFAULT_LEFT_SWIPE = [
+        { qcode: 'jj163803', name: '中银持续增长混合A(163803)' }
+      ];
+
+      function loadLeftSwipeList() {
+        try {
+          const raw = localStorage.getItem('grandpa_left_swipe_list');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (e) {}
+        return DEFAULT_LEFT_SWIPE.slice();
+      }
+
+      function saveLeftSwipeList(list) {
+        try {
+          localStorage.setItem('grandpa_left_swipe_list', JSON.stringify(list));
+        } catch (e) {}
+      }
+
       let watchlist = loadWatchlist();
+      let leftSwipeList = loadLeftSwipeList();
 
       // DOM 元素
       const btnVoice = document.getElementById('btnVoice');
@@ -467,6 +503,9 @@
       const outputText = document.getElementById('outputText');
       const queryInput = document.getElementById('queryInput');
       const btnAskText = document.getElementById('btnAskText');
+      const leftSwipeChips = document.getElementById('leftSwipeChips');
+      const addLeftSwipeInput = document.getElementById('addLeftSwipeInput');
+      const btnAddLeftSwipe = document.getElementById('btnAddLeftSwipe');
       const watchlistChips = document.getElementById('watchlistChips');
       const addWatchInput = document.getElementById('addWatchInput');
       const btnAddWatch = document.getElementById('btnAddWatch');
@@ -907,6 +946,40 @@
         await reportSingleByCode('jj163803', '温馨提示：这是一只偏股混合型基金，股票仓位较高、波动比较大，不是保本理财，请注意控制风险。');
       }
 
+      // 播报左滑专属基金/股票列表
+      async function reportLeftSwipeList() {
+        if (!leftSwipeList.length) {
+          speak('左滑专属列表还是空的，请让家人在底部的家人设置里添加想听的基金或股票。');
+          return;
+        }
+        if (leftSwipeList.length === 1 && leftSwipeList[0].qcode === 'jj163803') {
+          await report163803();
+          return;
+        }
+        statusText.textContent = '⏳ 正在查询左滑专属行情...';
+        playBeep(520, 0.08);
+        try {
+          const codes = leftSwipeList.map(w => w.qcode);
+          const data = await fetchQuotes(codes);
+          const lines = ['爷爷您好，为您播报您专属关注的基金和股票最新行情：'];
+          for (const w of leftSwipeList) {
+            const item = data[w.qcode];
+            if (!item) continue;
+            if (item.type === 'fund') {
+              lines.push(`${item.name}，最新净值 ${item.nav.toFixed(4)} 元，${fmtChange(item.changePct)}。`);
+            } else {
+              const decimals = item.price < 5 ? 3 : 2;
+              lines.push(`${item.name}，最新 ${item.price.toFixed(decimals)} 元，${fmtChange(item.changePct)}。`);
+            }
+          }
+          lines.push('专属行情播报完毕。');
+          playBeep(880, 0.12);
+          speak(lines.join('\n'));
+        } catch (err) {
+          speak('抱歉爷爷，获取左滑专属行情失败，请稍后再试。');
+        }
+      }
+
       // 播报单个标的
       async function reportSingleByCode(qcode, extraNote = '') {
         statusText.textContent = '⏳ 正在查询最新行情...';
@@ -1134,8 +1207,50 @@
       }
 
       // ========================
-      // 8. 自选股管理界面渲染
+      // 8. 左滑专属 & 自选股管理界面渲染
       // ========================
+      function renderLeftSwipeList() {
+        leftSwipeChips.innerHTML = '';
+        leftSwipeList.forEach((item, idx) => {
+          const div = document.createElement('div');
+          div.className = 'chip';
+          div.innerHTML = `<span>${item.name}</span>`;
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.textContent = '删除';
+          del.setAttribute('aria-label', `从左滑播报删除${item.name}`);
+          del.onclick = () => {
+            leftSwipeList.splice(idx, 1);
+            saveLeftSwipeList(leftSwipeList);
+            renderLeftSwipeList();
+          };
+          div.appendChild(del);
+          leftSwipeChips.appendChild(div);
+        });
+      }
+
+      btnAddLeftSwipe.addEventListener('click', async () => {
+        const kw = addLeftSwipeInput.value.trim();
+        if (!kw) return;
+        statusText.textContent = `⏳ 正在查找“${kw}”...`;
+        try {
+          const found = await searchSecurity(kw);
+          if (!found) {
+            speak(`没有找到“${kw}”，请检查名称或6位代码。`);
+            return;
+          }
+          if (!leftSwipeList.some(w => w.qcode === found.qcode)) {
+            leftSwipeList.push({ qcode: found.qcode, name: `${found.name}(${found.code})` });
+            saveLeftSwipeList(leftSwipeList);
+            renderLeftSwipeList();
+          }
+          addLeftSwipeInput.value = '';
+          speak(`已将 ${found.name} 加入左滑专属播报，以后左滑屏幕就能直接听。`);
+        } catch (e) {
+          speak('添加失败，请检查网络连接。');
+        }
+      });
+
       function renderWatchlist() {
         watchlistChips.innerHTML = '';
         watchlist.forEach((item, idx) => {
@@ -1149,7 +1264,8 @@
           del.onclick = () => {
             watchlist.splice(idx, 1);
             saveWatchlist(watchlist);
-            renderWatchlist();
+            renderLeftSwipeList();
+      renderWatchlist();
           };
           div.appendChild(del);
           watchlistChips.appendChild(div);
@@ -1169,7 +1285,8 @@
           if (!watchlist.some(w => w.qcode === found.qcode)) {
             watchlist.push({ qcode: found.qcode, name: `${found.name}(${found.code})` });
             saveWatchlist(watchlist);
-            renderWatchlist();
+            renderLeftSwipeList();
+      renderWatchlist();
           }
           addWatchInput.value = '';
           speak(`已将 ${found.name} 加入爷爷的自选列表。`);
@@ -1184,7 +1301,7 @@
       btnVoice.addEventListener('click', startVoiceListening);
       document.getElementById('btnMorning').addEventListener('click', () => reportMorningBriefing(false));
       document.getElementById('btnMarket').addEventListener('click', reportMarket);
-      document.getElementById('btn163803').addEventListener('click', report163803);
+      document.getElementById('btn163803').addEventListener('click', reportLeftSwipeList);
       document.getElementById('btnWatchlist').addEventListener('click', reportWatchlist);
       document.getElementById('btnRepeat').addEventListener('click', () => speak(lastSpokenText, false));
       document.getElementById('btnStop').addEventListener('click', () => {
@@ -1294,7 +1411,7 @@
             reportMorningBriefing(false); // 右滑：听今日早报
           } else if (dx < -95 && Math.abs(dy) < 60) {
             buzz(45);
-            report163803(); // 左滑：听 163803
+            reportLeftSwipeList(); // 左滑：听左滑专属基金/股票列表
           }
         }
       }, { passive: true });
@@ -1327,6 +1444,7 @@
         }
       });
 
+      renderLeftSwipeList();
       renderWatchlist();
 
       // ========================
@@ -1369,7 +1487,7 @@
         voiceHint.textContent = '对讲机手感：按住侧边音量下键说话，松手立刻播报';
         const tipEl = document.querySelector('.gesture-tip');
         if (tipEl) {
-          tipEl.innerHTML = '🔊 <strong>长按侧边音量下键</strong>说话（短按调音量）｜<strong>右滑</strong>听早报｜<strong>左滑</strong>听163803';
+          tipEl.innerHTML = '🔊 <strong>长按侧边音量下键</strong>说话（短按调音量）｜<strong>右滑</strong>听早报｜<strong>左滑</strong>听专属基金/股票';
         }
       }
 
