@@ -32,5 +32,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 桌面超大一键唤醒卡片（可自由拉伸至铺满整屏） -->
+        <receiver
+            android:name=".StockVoiceWidgetProvider"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/stock_voice_widget_info" />
+        </receiver>
     </application>
 </manifest>
