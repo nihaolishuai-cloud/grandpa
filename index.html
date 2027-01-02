@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="股市语音" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <title>爷爷股市语音助手</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --card: #121212;
+      --border: #FFD600;
+      --text: #FFFFFF;
+      --accent: #FFD600;
+      --accent-text: #000000;
+      --btn-bg: #1E1E1E;
+      --btn-border: #FFFFFF;
+      --danger: #FF5252;
+      --up: #FF6B6B;
+      --down: #4ADE80;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: rgba(255, 214, 0, 0.35);
+    }
+
+    body {
+      margin: 0;
+      padding: 12px 14px 24px;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 36px;
+    }
+
+    header {
+      text-align: center;
+      border-bottom: 3px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.75rem;
+      color: var(--accent);
+      letter-spacing: 2px;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 0.98rem;
+      color: #E0E0E0;
+    }
+
+    /* 巨型语音主按钮（放在下半屏拇指黄金区） */
+    .btn-voice-main {
+      width: 100%;
+      min-height: 140px;
+      padding: 20px 16px;
+      font-size: 1.85rem;
+      font-weight: 800;
+      border-radius: 22px;
+      border: 4px solid #FFFFFF;
+      background: var(--accent);
+      color: var(--accent-text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.1s ease, background-color 0.2s ease;
+    }
+
+    .gesture-tip {
+      background: #1A1A00;
+      border: 2px dashed var(--accent);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 1rem;
+      color: #FFF59D;
+      text-align: center;
+    }
+
+    .btn-voice-main:active {
+      transform: scale(0.98);
+    }
+
+    .btn-voice-main.listening {
+      background: #FF3D00;
+      color: #FFFFFF;
+      border-color: #FFD600;
+      animation: pulse 1.2s infinite;
+    }
+
+    .btn-voice-main small {
+      font-size: 1.05rem;
+      font-weight: 600;
+      opacity: 0.9;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(255, 61, 0, 0.7); }
+      70% { box-shadow: 0 0 0 18px rgba(255, 61, 0, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 61, 0, 0); }
+    }
+
+    /* 状态与播报结果区 */
+    .speech-box {
+      background: var(--card);
+      border: 3px solid var(--accent);
+      border-radius: 16px;
+      padding: 18px;
+      min-height: 110px;
+    }
+
+    .speech-status {
+      font-size: 1.05rem;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .speech-text {
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: #FFFFFF;
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    /* 快捷大按钮组 */
+    .quick-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 560px) {
+      .quick-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .btn-big {
+      width: 100%;
+      min-height: 76px;
+      padding: 14px 16px;
+      font-size: 1.35rem;
+      font-weight: 700;
+      border-radius: 16px;
+      border: 3px solid var(--btn-border);
+      background: var(--btn-bg);
+      color: #FFFFFF;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    .btn-big:hover, .btn-big:focus {
+      outline: 4px solid var(--accent);
+      background: #2C2C2C;
+    }
+
+    .btn-big.stop {
+      border-color: var(--danger);
+      color: #FFD0D0;
+      background: #2B1111;
+    }
+
+    /* 文字/手机语音输入法查询区 */
+    .ask-card {
+      background: var(--card);
+      border: 2px solid #666666;
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ask-card label {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .ask-input {
+      flex: 1 1 200px;
+      min-height: 60px;
+      padding: 12px 14px;
+      font-size: 1.3rem;
+      border-radius: 12px;
+      border: 3px solid #FFFFFF;
+      background: #000000;
+      color: #FFFFFF;
+    }
+
+    .ask-input:focus {
+      outline: 4px solid var(--accent);
+    }
+
+    .btn-submit {
+      min-height: 60px;
+      padding: 12px 24px;
+      font-size: 1.3rem;
+      font-weight: 800;
+      border-radius: 12px;
+      border: 3px solid var(--accent);
+      background: var(--accent);
+      color: #000000;
+      cursor: pointer;
+    }
+
+    /* 语速与设置区 */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border: 2px solid #555555;
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .controls-bar span {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .speed-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-small {
+      min-height: 48px;
+      padding: 8px 16px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      border-radius: 10px;
+      border: 2px solid #AAAAAA;
+      background: #1E1E1E;
+      color: #FFFFFF;
+      cursor: pointer;
+    }
+
+    .btn-small.active {
+      background: var(--accent);
+      color: #000000;
+      border-color: #FFFFFF;
+    }
+
+    /* 自选股管理（方便家人帮爷爷配置） */
+    details.family-panel {
+      background: var(--card);
+      border: 2px solid #555555;
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    details.family-panel summary {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--accent);
+      cursor: pointer;
+      padding: 4px 0;
+    }
+
+    .watchlist-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #222222;
+      border: 2px solid #888888;
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 1.05rem;
+    }
+
+    .chip button {
+      background: #FF5252;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.98rem;
+      color: #CCCCCC;
+      padding-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <main class="container" role="main">
+    <header>
+      <h1>爷爷股市语音助手</h1>
+      <p class="subtitle">安卓单手盲操优化 · 震动反馈 · 国内直连行情</p>
+    </header>
+
+    <!-- 实时语音播报与文字显示区（上半屏查看/读屏，下半屏留给大拇指操作） -->
+    <section class="speech-box" aria-live="polite" aria-atomic="true">
+      <div id="statusText" class="speech-status">准备就绪（长按屏幕或点下方黄色大按钮即可提问）</div>
+      <div id="outputText" class="speech-text">爷爷您好！正在为您准备今日股市早报，请稍候...</div>
+    </section>
+
+    <!-- 盲操手势提示（单手不看屏幕也能操作） -->
+    <div class="gesture-tip" aria-label="盲操手势说明">
+      ✋ 盲操手势：<strong>长按屏幕任意处</strong>提问 ｜ <strong>向右滑</strong>在「早报」与「选定股票/基金」间切换
+    </div>
+
+    <!-- 巨型语音主按钮（位于手机中下部，大拇指最顺手位置） -->
+    <button id="btnVoice" class="btn-voice-main" type="button" aria-label="点击说话问股市，电脑可按空格键">
+      <span id="voiceLabel">🎙️ 点击或长按说话，问股市</span>
+      <small id="voiceHint">说完停顿一下自动查询 · 也支持讯飞/手机语音键盘</small>
+    </button>
+
+    <!-- 一键快捷播报按钮（盲人读屏/旁白也能一键直达） -->
+    <section class="quick-grid" aria-label="快捷播报按钮">
+      <button id="btnMorning" class="btn-big" type="button">🌅 听今日股市早报</button>
+      <button id="btnMarket" class="btn-big" type="button">📈 听今日大盘形势</button>
+      <button id="btn163803" class="btn-big" type="button">⭐ 听选定股票/基金（163803等）</button>
+      <button id="btnWatchlist" class="btn-big" type="button">🛡️ 听爷爷的自选稳健股</button>
+      <button id="btnRepeat" class="btn-big" type="button">🔁 再听一遍刚才的话</button>
+      <button id="btnStop" class="btn-big stop" type="button">⏹️ 停止朗读</button>
+    </section>
+
+    <!-- 大陆安卓语音输入法专用大输入框（说完停顿1.5秒自动播报，不用摸查询键） -->
+    <section class="ask-card" aria-label="大陆手机语音输入法直查">
+      <label for="queryInput">🗣️ 大陆安卓推荐：点框内用键盘小话筒说话（说完自动查询）：</label>
+      <div class="input-row">
+        <input
+          id="queryInput"
+          class="ask-input"
+          type="text"
+          placeholder="例如：大盘、163803、长江电力、茅台"
+          autocomplete="off"
+        />
+        <button id="btnAskText" class="btn-submit" type="button">立即播报</button>
+      </div>
+    </section>
+
+    <!-- 语速与自动早报设置区 -->
+    <section class="controls-bar" aria-label="朗读语速与早报设置">
+      <span>🔊 朗读语速：</span>
+      <div class="speed-group">
+        <button class="btn-small" data-rate="0.75" type="button">很慢</button>
+        <button class="btn-small active" data-rate="0.88" type="button">偏慢(推荐)</button>
+        <button class="btn-small" data-rate="1.0" type="button">正常</button>
+        <button class="btn-small" data-rate="1.15" type="button">稍快</button>
+      </div>
+      <div class="speed-group" style="width:100%;justify-content:space-between;align-items:center;margin-top:6px;">
+        <span>🌅 打开自动播报早报：</span>
+        <div style="display:flex;gap:8px;">
+          <button id="btnAutoMorning" class="btn-small active" type="button" aria-pressed="true">已开启</button>
+          <button id="btnHelp" class="btn-small" type="button">❓ 使用帮助</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 家人辅助配置：右滑切换选定播报 & 自选股管理 -->
+    <details class="family-panel">
+      <summary>⚙️ 家人设置：管理右滑选定股票 & 爷爷的自选</summary>
+
+      <h3 style="font-size:1.15rem;color:#FFD600;margin:12px 0 6px;">👉 右滑切换播报的选定基金 / 股票</h3>
+      <p style="font-size:0.98rem;color:#DDD;margin:4px 0 8px;">
+        爷爷向右滑动屏幕时，会在「今日股市早报」和这里的「选定基金/股票」之间来回切换播报（默认包含 163803）。
+      </p>
+      <div id="leftSwipeChips" class="watchlist-items"></div>
+      <div class="input-row">
+        <input id="addLeftSwipeInput" class="ask-input" type="text" placeholder="输入名称或6位代码，如 110011 或 茅台" />
+        <button id="btnAddLeftSwipe" class="btn-submit" type="button">加到选定列表</button>
+      </div>
+
+      <hr style="border:none;border-top:1px solid #444;margin:18px 0 12px;" />
+
+      <h3 style="font-size:1.15rem;color:#FFD600;margin:6px 0;">🛡️ 早报与自选稳健股列表</h3>
+      <p style="font-size:0.98rem;color:#DDD;margin:4px 0 8px;">
+        默认已添加：红利低波ETF、工商银行、长江电力、中国移动、163803。可输入名称或6位代码添加。
+      </p>
+      <div id="watchlistChips" class="watchlist-items"></div>
+      <div class="input-row">
+        <input id="addWatchInput" class="ask-input" type="text" placeholder="输入股票名或6位代码，如 600519" />
+        <button id="btnAddWatch" class="btn-submit" type="button">添加自选</button>
+      </div>
+    </details>
+
+    <footer>
+      提示：行情数据来自公开财经接口，仅供参考，不构成投资建议。股市有风险，投资需谨慎。
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ========================
+      // 1. 状态与默认自选配置
+      // ========================
+      const DEFAULT_WATCHLIST = [
+        { qcode: 'sh512890', name: '红利低波ETF' },
+        { qcode: 'sh601398', name: '工商银行' },
+        { qcode: 'sh600900', name: '长江电力' },
+        { qcode: 'sh600941', name: '中国移动' },
+        { qcode: 'jj163803', name: '中银持续增长混合A(163803)' }
+      ];
+
+      let speechRate = parseFloat(localStorage.getItem('grandpa_rate') || '0.88');
+      let autoMorningEnabled = localStorage.getItem('grandpa_auto_morning') !== 'false';
+      let lastSpokenText = '爷爷您好！正在为您准备今日股市早报，请稍候...';
+      let pendingAutoBriefing = null;
+      let isListening = false;
+      let recognition = null;
+      let chineseVoice = null;
+
+      function loadWatchlist() {
+        try {
+          const raw = localStorage.getItem('grandpa_watchlist');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (e) {}
+        return DEFAULT_WATCHLIST.slice();
+      }
+
+      function saveWatchlist(list) {
+        try {
+          localStorage.setItem('grandpa_watchlist', JSON.stringify(list));
+        } catch (e) {}
+      }
+
+      const DEFAULT_LEFT_SWIPE = [
+        { qcode: 'jj163803', name: '中银持续增长混合A(163803)' }
+      ];
+
+      function loadLeftSwipeList() {
+        try {
+          const raw = localStorage.getItem('grandpa_left_swipe_list');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (e) {}
+        return DEFAULT_LEFT_SWIPE.slice();
+      }
+
+      function saveLeftSwipeList(list) {
+        try {
+          localStorage.setItem('grandpa_left_swipe_list', JSON.stringify(list));
+        } catch (e) {}
+      }
+
+      let watchlist = loadWatchlist();
+      let leftSwipeList = loadLeftSwipeList();
+      // 记录右滑切换的当前模式：开启自动早报时初始为 morning，第一次右滑即切换到选定股票/基金
+      let currentSwipeMode = autoMorningEnabled ? 'morning' : 'custom';
+
+      // DOM 元素
+      const btnVoice = document.getElementById('btnVoice');
+      const voiceLabel = document.getElementById('voiceLabel');
+      const voiceHint = document.getElementById('voiceHint');
+      const statusText = document.getElementById('statusText');
+      const outputText = document.getElementById('outputText');
+      const queryInput = document.getElementById('queryInput');
+      const btnAskText = document.getElementById('btnAskText');
+      const leftSwipeChips = document.getElementById('leftSwipeChips');
+      const addLeftSwipeInput = document.getElementById('addLeftSwipeInput');
+      const btnAddLeftSwipe = document.getElementById('btnAddLeftSwipe');
+      const watchlistChips = document.getElementById('watchlistChips');
+      const addWatchInput = document.getElementById('addWatchInput');
+      const btnAddWatch = document.getElementById('btnAddWatch');
+
+      // ========================
+      // 2. 声音提示音（Web Audio）与安卓震动反馈（Haptic）
+      // ========================
+      function hasAndroidBridge() {
+        return Boolean(window.AndroidBridge && typeof window.AndroidBridge.isAndroidApp === 'function' && window.AndroidBridge.isAndroidApp());
+      }
+
+      function buzz(pattern = 35) {
+        try {
+          if (hasAndroidBridge()) {
+            if (Array.isArray(pattern)) window.AndroidBridge.vibrateDouble();
+            else window.AndroidBridge.vibrate(pattern);
+            return;
+          }
+          if (navigator.vibrate) navigator.vibrate(pattern);
+        } catch (e) {}
+      }
+
+      let audioCtx = null;
+      function playBeep(freq = 660, duration = 0.12) {
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          if (!audioCtx) audioCtx = new AudioContextClass();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (e) {}
+      }
+
+      // ========================
+      // 3. 中文语音朗读（TTS）
+      // ========================
+      function pickChineseVoice() {
+        if (!('speechSynthesis' in window)) return;
+        const voices = window.speechSynthesis.getVoices() || [];
+        // 优先选择清晰自然的中文语音
+        chineseVoice =
+          voices.find(v => /zh[-_]CN/i.test(v.lang) && /Xiaoxiao|Yunxi|Tingting|Sinji|Google/i.test(v.name)) ||
+          voices.find(v => /zh[-_]CN/i.test(v.lang)) ||
+          voices.find(v => /^zh/i.test(v.lang)) ||
+          null;
+      }
+
+      if ('speechSynthesis' in window) {
+        pickChineseVoice();
+        window.speechSynthesis.onvoiceschanged = pickChineseVoice;
+      }
+
+      function stopSpeaking() {
+        if (hasAndroidBridge()) {
+          window.AndroidBridge.stopSpeak();
+          return;
+        }
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      }
+
+      function speak(text, updateDisplay = true) {
+        if (updateDisplay) {
+          outputText.textContent = text;
+          lastSpokenText = text;
+        }
+        if (hasAndroidBridge()) {
+          statusText.textContent = '🔊 正在为您朗读...';
+          window.AndroidBridge.speak(text, speechRate);
+          return;
+        }
+        if (!('speechSynthesis' in window)) {
+          statusText.textContent = '当前浏览器不支持语音朗读，请查看屏幕文字。';
+          return;
+        }
+        stopSpeaking();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'zh-CN';
+        utter.rate = speechRate;
+        utter.pitch = 1.0;
+        utter.volume = 1.0;
+        if (chineseVoice) utter.voice = chineseVoice;
+        utter.onstart = () => {
+          statusText.textContent = '🔊 正在为您朗读...';
+        };
+        utter.onend = () => {
+          statusText.textContent = '✅ 朗读完成（可再次点击上方按钮提问）';
+        };
+        utter.onerror = () => {
+          statusText.textContent = '播报已停止';
+        };
+        window.speechSynthesis.speak(utter);
+      }
+
+      // ========================
+      // 4. 零跨域实时行情接口（腾讯财经 JSONP）
+      // ========================
+      function loadScript(url, charset) {
+        return new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = url;
+          if (charset) s.charset = charset;
+          const timer = setTimeout(() => {
+            s.remove();
+            reject(new Error('请求超时'));
+          }, 10000);
+          s.onload = () => {
+            clearTimeout(timer);
+            s.remove();
+            resolve();
+          };
+          s.onerror = () => {
+            clearTimeout(timer);
+            s.remove();
+            reject(new Error('网络请求失败'));
+          };
+          document.head.appendChild(s);
+        });
+      }
+
+      // 批量获取股票 / 指数 / ETF / 基金实时数据
+      async function fetchQuotes(qcodes) {
+        const unique = [...new Set(qcodes)].filter(Boolean);
+        if (unique.length === 0) return {};
+        const url = `https://qt.gtimg.cn/q=${encodeURIComponent(unique.join(','))}&_=${Date.now()}`;
+        await loadScript(url, 'gbk');
+        const result = {};
+        for (const code of unique) {
+          const raw = window['v_' + code];
+          if (!raw) continue;
+          const p = raw.split('~');
+          if (code.startsWith('jj')) {
+            // 场外基金格式: 163803~中银持续增长混合A~0~0~~0.3484~4.2147~0.1725~2026-12-28~
+            result[code] = {
+              type: 'fund',
+              qcode: code,
+              code: p[0] || code.slice(2),
+              name: p[1] || code,
+              nav: parseFloat(p[5]),
+              accNav: parseFloat(p[6]),
+              changePct: parseFloat(p[7]),
+              date: p[8] || ''
+            };
+          } else {
+            // 股票 / 指数 / ETF 格式
+            const price = parseFloat(p[3]);
+            const prevClose = parseFloat(p[4]);
+            const change = parseFloat(p[31]);
+            const changePct = parseFloat(p[32]);
+            const amountWan = parseFloat(p[37]); // 成交额（万元）
+            result[code] = {
+              type: (code === 'sh000001' || code === 'sz399001' || code === 'sz399006' || code === 'sh000300' || code === 'sh000688') ? 'index' : 'stock',
+              qcode: code,
+              code: p[2] || code.slice(2),
+              name: p[1] || code,
+              price,
+              prevClose,
+              change,
+              changePct,
+              high: parseFloat(p[33]),
+              low: parseFloat(p[34]),
+              amountYi: isNaN(amountWan) ? null : (amountWan / 10000),
+              time: p[30] || ''
+            };
+          }
+        }
+        return result;
+      }
+
+      // 通过中文名或代码智能搜索标的（支持A股、ETF、基金）
+      async function searchSecurity(keyword) {
+        const clean = keyword.trim();
+        if (!clean) return null;
+
+        // 如果直接输入了6位数字代码，先用 smartbox 精确识别是沪市、深市还是基金
+        const url = `https://smartbox.gtimg.cn/s3/?v=2&q=${encodeURIComponent(clean)}&t=all&_=${Date.now()}`;
+        window.v_hint = '';
+        await loadScript(url, 'utf-8');
+        const hint = window.v_hint || '';
+        if (!hint || hint === 'N') return null;
+
+        const items = hint.split('^').map(row => {
+          const parts = row.split('~');
+          return {
+            market: parts[0],
+            code: parts[1],
+            name: parts[2],
+            pinyin: parts[3],
+            kind: parts[4]
+          };
+        }).filter(x => x.market && x.code);
+
+        // 优先匹配 A股 / ETF / 开放式基金（sh, sz, jj）
+        const preferred =
+          items.find(x => (x.market === 'sh' || x.market === 'sz') && /GP-A|ETF|ZS/.test(x.kind || '')) ||
+          items.find(x => x.market === 'jj') ||
+          items.find(x => x.market === 'sh' || x.market === 'sz' || x.market === 'hk');
+
+        if (!preferred) return null;
+        return {
+          qcode: preferred.market + preferred.code,
+          code: preferred.code,
+          name: preferred.name,
+          market: preferred.market,
+          kind: preferred.kind
+        };
+      }
+
+      // ========================
+      // 5. 语音播报话术生成（通俗大白话）
+      // ========================
+      function fmtChange(pct) {
+        if (isNaN(pct)) return '涨跌数据暂缺';
+        if (pct > 0) return `上涨百分之${pct.toFixed(2)}`;
+        if (pct < 0) return `下跌百分之${Math.abs(pct).toFixed(2)}`;
+        return '平盘，没有涨跌';
+      }
+
+      function fmtDate(rawTime) {
+        if (!rawTime) return '';
+        if (/^\d{8}/.test(rawTime)) {
+          return `${rawTime.slice(0, 4)}年${parseInt(rawTime.slice(4, 6), 10)}月${parseInt(rawTime.slice(6, 8), 10)}日`;
+        }
+        return rawTime;
+      }
+
+      // 播报今日股市早报（大盘 + 163803 + 自选稳健股一站式汇总）
+      function getGreetingPrefix() {
+        const now = new Date();
+        const h = now.getHours();
+        const weeks = ['日', '一', '二', '三', '四', '五', '六'];
+        let period = '您好';
+        if (h < 9) period = '早上好';
+        else if (h < 12) period = '上午好';
+        else if (h < 14) period = '中午好';
+        else if (h < 18) period = '下午好';
+        else period = '晚上好';
+        return `爷爷${period}！今天是${now.getMonth() + 1}月${now.getDate()}日，星期${weeks[now.getDay()]}，为您播报今日股市早报。`;
+      }
+
+      async function buildMorningBriefingText() {
+        const coreCodes = ['sh000001', 'sz399001', 'sz399006', 'jj163803'];
+        const watchCodes = watchlist.map(w => w.qcode);
+        const data = await fetchQuotes([...coreCodes, ...watchCodes]);
+
+        const lines = [getGreetingPrefix()];
+
+        // 1. 大盘形势
+        const sh = data['sh000001'];
+        const sz = data['sz399001'];
+        const cy = data['sz399006'];
+        if (sh) {
+          const totalYi = (sh.amountYi || 0) + (sz ? (sz.amountYi || 0) : 0);
+          let mood = '大盘整体平稳震荡，保持好心态，稳健为主。';
+          if (sh.changePct >= 1.0) mood = '大盘走势偏强，行情较暖，注意别盲目追高。';
+          else if (sh.changePct <= -1.0) mood = '大盘回调偏多，注意控制仓位，不用慌张。';
+          else if (sh.changePct > 0.2) mood = '大盘小幅飘红，走势温和。';
+          else if (sh.changePct < -0.2) mood = '大盘小幅整理，属于正常波动。';
+
+          lines.push(
+            `第一，大盘最新行情：上证指数 ${sh.price.toFixed(2)} 点，${fmtChange(sh.changePct)}；` +
+            (sz ? `深证成指 ${sz.price.toFixed(2)} 点，${fmtChange(sz.changePct)}；` : '') +
+            (cy ? `创业板指 ${cy.price.toFixed(2)} 点，${fmtChange(cy.changePct)}。` : '') +
+            (totalYi > 0 ? `沪深两市成交约 ${Math.round(totalYi)} 亿元。` : '') +
+            mood
+          );
+        }
+
+        // 2. 163803 基金
+        const f163803 = data['jj163803'];
+        if (f163803) {
+          lines.push(
+            `第二，163803 中银持续增长混合A基金：最新净值 ${f163803.nav.toFixed(4)} 元，${fmtChange(f163803.changePct)}。`
+          );
+        }
+
+        // 3. 自选稳健股（跳过已播报的 163803，避免重复）
+        const watchLines = [];
+        for (const w of watchlist) {
+          if (w.qcode === 'jj163803') continue;
+          const item = data[w.qcode];
+          if (!item) continue;
+          if (item.type === 'fund') {
+            watchLines.push(`${item.name}净值 ${item.nav.toFixed(4)} 元，${fmtChange(item.changePct)}`);
+          } else {
+            const decimals = item.price < 5 ? 3 : 2;
+            watchLines.push(`${item.name} ${item.price.toFixed(decimals)} 元，${fmtChange(item.changePct)}`);
+          }
+        }
+        if (watchLines.length > 0) {
+          lines.push(`第三，您关注的稳健标的：${watchLines.join('；')}。`);
+        }
+
+        lines.push('今日股市早报播报完毕。您随时可以点最上面的黄色大按钮，直接向我提问任何股票。');
+        return lines.join('\n');
+      }
+
+      function tryAutoSpeakBriefing(text) {
+        outputText.textContent = text;
+        lastSpokenText = text;
+
+        if (hasAndroidBridge()) {
+          statusText.textContent = '🌅 正在自动播报今日股市早报...';
+          window.AndroidBridge.speak(text, speechRate);
+          return;
+        }
+
+        if (!('speechSynthesis' in window)) {
+          statusText.textContent = '✅ 今日早报已更新（当前浏览器不支持语音朗读）';
+          return;
+        }
+
+        stopSpeaking();
+        let started = false;
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'zh-CN';
+        utter.rate = speechRate;
+        utter.pitch = 1.0;
+        utter.volume = 1.0;
+        if (chineseVoice) utter.voice = chineseVoice;
+
+        utter.onstart = () => {
+          started = true;
+          pendingAutoBriefing = null;
+          statusText.textContent = '🌅 正在自动播报今日股市早报...';
+        };
+        utter.onend = () => {
+          statusText.textContent = '✅ 今日早报播报完成（可点击上方大按钮继续提问）';
+        };
+        utter.onerror = () => {
+          if (!started) armTapToSpeak(text);
+        };
+
+        window.speechSynthesis.speak(utter);
+
+        // 手机浏览器（尤其是苹果 Safari / 安卓 Chrome）常限制未触屏时的自动发声：
+        // 若 700ms 内未成功出声，自动进入“轻点屏幕任意位置即刻播报”待命状态
+        setTimeout(() => {
+          if (!started && !window.speechSynthesis.speaking) {
+            armTapToSpeak(text);
+          }
+        }, 700);
+      }
+
+      function armTapToSpeak(text) {
+        pendingAutoBriefing = text;
+        statusText.textContent = '🌅 今日早报已准备好！轻点屏幕任意位置立即为您朗读';
+        const unlockAndSpeak = (e) => {
+          // 如果用户直接点了某个功能按钮（如停止/语音提问），交给该按钮自己处理，不抢播
+          if (e.target && e.target.closest && e.target.closest('button, input, summary')) {
+            pendingAutoBriefing = null;
+            return;
+          }
+          if (pendingAutoBriefing) {
+            const toSpeak = pendingAutoBriefing;
+            pendingAutoBriefing = null;
+            playBeep(880, 0.1);
+            speak(toSpeak, false);
+          }
+        };
+        document.addEventListener('pointerdown', unlockAndSpeak, { once: true });
+      }
+
+      async function reportMorningBriefing(isAuto = false, fromToggle = false) {
+        currentSwipeMode = 'morning';
+        statusText.textContent = fromToggle ? '👉 已切换到：今日股市早报，正在获取...' : '🌅 正在获取今日股市早报...';
+        if (!isAuto) playBeep(520, 0.08);
+        try {
+          const rawText = await buildMorningBriefingText();
+          const text = fromToggle ? `已切换到今日股市早报。\n${rawText}` : rawText;
+          if (isAuto) {
+            tryAutoSpeakBriefing(text);
+          } else {
+            playBeep(880, 0.12);
+            speak(text);
+          }
+        } catch (err) {
+          const errMsg = '抱歉爷爷，获取今日早报时网络没连上，请稍后点“听今日股市早报”按钮再试。';
+          if (isAuto) {
+            outputText.textContent = errMsg;
+            statusText.textContent = '⚠️ 网络连接失败，请点击按钮重试';
+          } else {
+            speak(errMsg);
+          }
+        }
+      }
+
+      // 播报大盘形势
+      async function reportMarket() {
+        statusText.textContent = '⏳ 正在查询最新大盘形势...';
+        playBeep(520, 0.08);
+        try {
+          const data = await fetchQuotes(['sh000001', 'sz399001', 'sz399006']);
+          const sh = data['sh000001'];
+          const sz = data['sz399001'];
+          const cy = data['sz399006'];
+          if (!sh) throw new Error('未获取到上证指数');
+
+          const totalYi = (sh.amountYi || 0) + (sz ? (sz.amountYi || 0) : 0);
+          let mood = '整体以平稳震荡为主，不急着追涨杀跌。';
+          if (sh.changePct >= 1.0) {
+            mood = '今天大盘表现比较强势，行情偏暖，但也要注意别盲目追高。';
+          } else if (sh.changePct <= -1.0) {
+            mood = '今天大盘回调比较明显，注意控制风险，保持好心态，不要慌张。';
+          } else if (sh.changePct > 0.2) {
+            mood = '今天大盘小幅飘红，走势温和。';
+          } else if (sh.changePct < -0.2) {
+            mood = '今天大盘小幅回调，属于正常震荡整理。';
+          }
+
+          const dateStr = fmtDate(sh.time);
+          const lines = [
+            `爷爷您好，为您播报${dateStr ? dateStr : '最新'}中国A股大盘形势。`,
+            `上证指数最新 ${sh.price.toFixed(2)} 点，${fmtChange(sh.changePct)}。`,
+            sz ? `深证成指 ${sz.price.toFixed(2)} 点，${fmtChange(sz.changePct)}。` : '',
+            cy ? `创业板指 ${cy.price.toFixed(2)} 点，${fmtChange(cy.changePct)}。` : '',
+            totalYi > 0 ? `沪深两市总成交额约 ${Math.round(totalYi)} 亿元。` : '',
+            `整体来看，${mood}`
+          ].filter(Boolean);
+
+          playBeep(880, 0.12);
+          speak(lines.join('\n'));
+        } catch (err) {
+          speak('抱歉爷爷，网络暂时没连上行情服务器，请稍后再试一下。');
+        }
+      }
+
+      // 播报 163803 基金
+      async function report163803() {
+        await reportSingleByCode('jj163803', '温馨提示：这是一只偏股混合型基金，股票仓位较高、波动比较大，不是保本理财，请注意控制风险。');
+      }
+
+      // 播报选定基金/股票列表（右滑切换模式之一）
+      async function reportLeftSwipeList(fromToggle = false) {
+        currentSwipeMode = 'custom';
+        if (!leftSwipeList.length) {
+          speak('选定股票和基金列表还是空的，请让家人在底部的家人设置里添加想听的基金或股票。');
+          return;
+        }
+        if (leftSwipeList.length === 1 && leftSwipeList[0].qcode === 'jj163803') {
+          statusText.textContent = fromToggle ? '👉 已切换到：选定基金（163803）...' : '⏳ 正在查询选定基金...';
+          await reportSingleByCode(
+            'jj163803',
+            '温馨提示：这是一只偏股混合型基金，股票仓位较高、波动比较大，不是保本理财，请注意控制风险。',
+            fromToggle ? '已切换到选定基金播报。\n' : ''
+          );
+          return;
+        }
+        statusText.textContent = fromToggle ? '👉 已切换到：选定股票与基金，正在查询...' : '⏳ 正在查询选定股票与基金...';
+        playBeep(520, 0.08);
+        try {
+          const codes = leftSwipeList.map(w => w.qcode);
+          const data = await fetchQuotes(codes);
+          const lines = [
+            fromToggle
+              ? '已切换到选定股票和基金播报。'
+              : '爷爷您好，为您播报您选定的基金和股票最新行情：'
+          ];
+          for (const w of leftSwipeList) {
+            const item = data[w.qcode];
+            if (!item) continue;
+            if (item.type === 'fund') {
+              lines.push(`${item.name}，最新净值 ${item.nav.toFixed(4)} 元，${fmtChange(item.changePct)}。`);
+            } else {
+              const decimals = item.price < 5 ? 3 : 2;
+              lines.push(`${item.name}，最新 ${item.price.toFixed(decimals)} 元，${fmtChange(item.changePct)}。`);
+            }
+          }
+          lines.push('选定行情播报完毕。再向右滑一次可切回今日早报。');
+          playBeep(880, 0.12);
+          speak(lines.join('\n'));
+        } catch (err) {
+          speak('抱歉爷爷，获取选定行情失败，请稍后再试。');
+        }
+      }
+
+      // 向右滑动：在「今日股市早报」和「选定股票/基金」之间来回切换
+      async function toggleRightSwipeMode() {
+        stopSpeaking();
+        pendingAutoBriefing = null;
+        buzz([40, 30, 40]);
+        if (currentSwipeMode === 'morning') {
+          await reportLeftSwipeList(true);
+        } else {
+          await reportMorningBriefing(false, true);
+        }
+      }
+
+      // 播报单个标的
+      async function reportSingleByCode(qcode, extraNote = '', prefixNote = '') {
+        statusText.textContent = '⏳ 正在查询最新行情...';
+        playBeep(520, 0.08);
+        try {
+          const data = await fetchQuotes([qcode]);
+          const item = data[qcode];
+          if (!item) {
+            speak('抱歉爷爷，暂时没有查到这个代码的行情数据。');
+            return;
+          }
+          let msg = '';
+          if (item.type === 'fund') {
+            msg = `${prefixNote}${item.name}，代码 ${item.code}。\n` +
+                  `最新公布净值日期为 ${item.date || '近期'}，单位净值 ${item.nav.toFixed(4)} 元，日涨跌幅${fmtChange(item.changePct)}。`;
+          } else {
+            const unit = item.type === 'index' ? '点' : '元';
+            msg = `${prefixNote}${item.name}，代码 ${item.code}。\n` +
+                  `最新价格 ${item.price.toFixed(item.price < 10 ? 3 : 2)} ${unit}，${fmtChange(item.changePct)}。` +
+                  `今天最高 ${item.high.toFixed(2)} ${unit}，最低 ${item.low.toFixed(2)} ${unit}。`;
+          }
+          if (extraNote) msg += '\n' + extraNote;
+          playBeep(880, 0.12);
+          speak(msg);
+        } catch (err) {
+          speak('抱歉爷爷，网络查询失败，请检查网络后重试。');
+        }
+      }
+
+      // 播报自选股列表
+      async function reportWatchlist() {
+        if (!watchlist.length) {
+          speak('爷爷的自选列表还是空的，请让家人帮您添加想关注的股票或基金。');
+          return;
+        }
+        statusText.textContent = '⏳ 正在查询自选行情...';
+        playBeep(520, 0.08);
+        try {
+          const codes = watchlist.map(w => w.qcode);
+          const data = await fetchQuotes(codes);
+          const lines = ['爷爷您好，为您播报自选稳健股票和基金的最新行情：'];
+          for (const w of watchlist) {
+            const item = data[w.qcode];
+            if (!item) continue;
+            if (item.type === 'fund') {
+              lines.push(`${item.name}，最新净值 ${item.nav.toFixed(4)} 元，${fmtChange(item.changePct)}。`);
+            } else {
+              const decimals = item.price < 5 ? 3 : 2;
+              lines.push(`${item.name}，最新 ${item.price.toFixed(decimals)} 元，${fmtChange(item.changePct)}。`);
+            }
+          }
+          lines.push('播报完毕。投资重在稳健，保持好心情最重要。');
+          playBeep(880, 0.12);
+          speak(lines.join('\n'));
+        } catch (err) {
+          speak('抱歉爷爷，获取自选行情失败，请稍后再试。');
+        }
+      }
+
+      // ========================
+      // 6. 自然语言意图解析（爷爷随便怎么问都能懂）
+      // ========================
+      async function handleQuestion(rawText) {
+        const text = (rawText || '').trim();
+        if (!text) {
+          speak('爷爷，我没听清您说的话，请再点一下大按钮慢慢说。');
+          return;
+        }
+
+        statusText.textContent = `您问的是：“${text}”`;
+
+        // 0) 询问今日早报
+        if (/早报|晨报|日报|每日播报/.test(text)) {
+          await reportMorningBriefing(false);
+          return;
+        }
+
+        // 1) 询问 163803 或中银基金
+        if (/163803|中银持续|中银增长/.test(text)) {
+          await report163803();
+          return;
+        }
+
+        // 2) 询问大盘 / 股市形势 / 今日行情
+        if (/大盘|股市|形势|形式|行情|上证|指数|A股|今天怎么样|最近怎么样/.test(text) && !/\d{6}/.test(text)) {
+          // 如果同时提到了自选/推荐/稳健/红利
+          if (/推荐|稳健|红利|自选/.test(text)) {
+            await reportWatchlist();
+            return;
+          }
+          await reportMarket();
+          return;
+        }
+
+        // 3) 询问自选 / 稳健推荐
+        if (/自选|推荐|买什么|稳健|红利/.test(text) && !/\d{6}/.test(text)) {
+          await reportWatchlist();
+          return;
+        }
+
+        // 4) 帮助
+        if (/帮助|怎么用|功能/.test(text)) {
+          speakHelp();
+          return;
+        }
+
+        // 5) 查具体股票或基金（提取6位数字代码或清理口语词）
+        const codeMatch = text.match(/\d{6}/);
+        let keyword = codeMatch ? codeMatch[0] : text
+          .replace(/帮我|给我|请|查一下|查询|看看|问一下|播报|今天|最近|现在|的|股票|基金|行情|价格|多少钱|怎么样|走势|形势|形式|涨了没|跌了没|吗|呢|呀|吧|[？?。！!，,]/g, '')
+          .trim();
+
+        if (!keyword) {
+          await reportMarket();
+          return;
+        }
+
+        statusText.textContent = `⏳ 正在搜索“${keyword}”...`;
+        try {
+          const found = await searchSecurity(keyword);
+          if (!found) {
+            speak(`抱歉爷爷，我没有找到名字叫“${keyword}”的股票或基金。您可以直接说6位代码，或者说“今天大盘怎么样”。`);
+            return;
+          }
+          const extra = found.code === '163803'
+            ? '温馨提示：这是一只偏股混合型基金，波动较大，请注意风险。'
+            : '';
+          await reportSingleByCode(found.qcode, extra);
+        } catch (err) {
+          speak('抱歉爷爷，搜索网络出现问题，请稍后再试。');
+        }
+      }
+
+      function speakHelp() {
+        speak(
+          '爷爷您好！使用非常简单：向右滑动屏幕，可以在今日股市早报和您选定的股票基金之间来回切换播报。' +
+          '想查其他股票时，长按手机侧边音量下键，或者点黄色大按钮，直接问比如：今天大盘怎么样、163803怎么样、工商银行多少钱。'
+        );
+      }
+
+      // ========================
+      // 7. 语音识别（兼容大陆安卓浏览器：自动降级到手机国内语音输入法 + 停顿自动查询）
+      // ========================
+      const SpeechRecognitionClass = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      function focusVoiceKeyboard(noticeText) {
+        buzz([40, 40, 40]);
+        queryInput.value = '';
+        queryInput.focus();
+        queryInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (noticeText) speak(noticeText, false);
+      }
+
+      function startVoiceListening() {
+        stopSpeaking();
+        buzz([50, 40, 50]);
+
+        if (hasAndroidBridge()) {
+          window.AndroidBridge.startNativeVoice();
+          return;
+        }
+
+        if (!SpeechRecognitionClass) {
+          focusVoiceKeyboard('已为您打开输入框，请按手机键盘上的小话筒说话，说完停一下就会自动帮您查并播报。');
+          return;
+        }
+
+        if (isListening && recognition) {
+          recognition.stop();
+          return;
+        }
+
+        try {
+          recognition = new SpeechRecognitionClass();
+          recognition.lang = 'zh-CN';
+          recognition.interimResults = false;
+          recognition.maxAlternatives = 1;
+
+          recognition.onstart = () => {
+            isListening = true;
+            btnVoice.classList.add('listening');
+            voiceLabel.textContent = '🔴 正在听您说话...';
+            voiceHint.textContent = '请慢慢说出您想问的股市或股票名称';
+            statusText.textContent = '🎙️ 正在聆听，请说话...';
+            playBeep(780, 0.14);
+          };
+
+          recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            playBeep(1040, 0.1);
+            buzz(60);
+            queryInput.value = transcript;
+            handleQuestion(transcript);
+          };
+
+          recognition.onerror = (event) => {
+            isListening = false;
+            btnVoice.classList.remove('listening');
+            voiceLabel.textContent = '🎙️ 点击或长按说话，问股市';
+            voiceHint.textContent = '说完停顿一下自动查询 · 也支持讯飞/手机语音键盘';
+            if (event.error === 'network' || event.error === 'service-not-allowed') {
+              // 大陆安卓浏览器若因谷歌语音服务不通报错，自动切到国内手机语音键盘模式
+              focusVoiceKeyboard('当前浏览器的语音服务在国内暂时连不上，已为您打开输入框，直接按手机键盘上的小话筒说话，说完停一下就会自动为您播报。');
+            } else if (event.error === 'not-allowed') {
+              speak('浏览器没有打开麦克风权限，请让家人允许权限，或直接点下面的快捷大按钮收听。');
+            } else if (event.error === 'no-speech') {
+              speak('爷爷，刚才没听到声音，您可以再点一次黄色大按钮说话。');
+            } else {
+              focusVoiceKeyboard('已为您切换到键盘语音模式，按键盘小话筒说话即可自动播报。');
+            }
+          };
+
+          recognition.onend = () => {
+            isListening = false;
+            btnVoice.classList.remove('listening');
+            voiceLabel.textContent = '🎙️ 点击或长按说话，问股市';
+            voiceHint.textContent = '说完停顿一下自动查询 · 也支持讯飞/手机语音键盘';
+          };
+
+          recognition.start();
+        } catch (e) {
+          focusVoiceKeyboard('已为您打开输入框，请按手机键盘上的小话筒说话，说完会自动查询。');
+        }
+      }
+
+      // ========================
+      // 8. 选定股票/基金 & 自选股管理界面渲染
+      // ========================
+      function renderLeftSwipeList() {
+        leftSwipeChips.innerHTML = '';
+        leftSwipeList.forEach((item, idx) => {
+          const div = document.createElement('div');
+          div.className = 'chip';
+          div.innerHTML = `<span>${item.name}</span>`;
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.textContent = '删除';
+          del.setAttribute('aria-label', `从选定列表删除${item.name}`);
+          del.onclick = () => {
+            leftSwipeList.splice(idx, 1);
+            saveLeftSwipeList(leftSwipeList);
+            renderLeftSwipeList();
+          };
+          div.appendChild(del);
+          leftSwipeChips.appendChild(div);
+        });
+      }
+
+      btnAddLeftSwipe.addEventListener('click', async () => {
+        const kw = addLeftSwipeInput.value.trim();
+        if (!kw) return;
+        statusText.textContent = `⏳ 正在查找“${kw}”...`;
+        try {
+          const found = await searchSecurity(kw);
+          if (!found) {
+            speak(`没有找到“${kw}”，请检查名称或6位代码。`);
+            return;
+          }
+          if (!leftSwipeList.some(w => w.qcode === found.qcode)) {
+            leftSwipeList.push({ qcode: found.qcode, name: `${found.name}(${found.code})` });
+            saveLeftSwipeList(leftSwipeList);
+            renderLeftSwipeList();
+          }
+          addLeftSwipeInput.value = '';
+          speak(`已将 ${found.name} 加入选定播报列表，以后向右滑动屏幕即可在早报与选定股票之间切换。`);
+        } catch (e) {
+          speak('添加失败，请检查网络连接。');
+        }
+      });
+
+      function renderWatchlist() {
+        watchlistChips.innerHTML = '';
+        watchlist.forEach((item, idx) => {
+          const div = document.createElement('div');
+          div.className = 'chip';
+          div.innerHTML = `<span>${item.name}</span>`;
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.textContent = '删除';
+          del.setAttribute('aria-label', `删除${item.name}`);
+          del.onclick = () => {
+            watchlist.splice(idx, 1);
+            saveWatchlist(watchlist);
+            renderWatchlist();
+          };
+          div.appendChild(del);
+          watchlistChips.appendChild(div);
+        });
+      }
+
+      btnAddWatch.addEventListener('click', async () => {
+        const kw = addWatchInput.value.trim();
+        if (!kw) return;
+        statusText.textContent = `⏳ 正在查找“${kw}”...`;
+        try {
+          const found = await searchSecurity(kw);
+          if (!found) {
+            speak(`没有找到“${kw}”，请检查名称或6位代码。`);
+            return;
+          }
+          if (!watchlist.some(w => w.qcode === found.qcode)) {
+            watchlist.push({ qcode: found.qcode, name: `${found.name}(${found.code})` });
+            saveWatchlist(watchlist);
+            renderWatchlist();
+          }
+          addWatchInput.value = '';
+          speak(`已将 ${found.name} 加入爷爷的自选列表。`);
+        } catch (e) {
+          speak('添加失败，请检查网络连接。');
+        }
+      });
+
+      // ========================
+      // 9. 按钮与快捷键绑定
+      // ========================
+      btnVoice.addEventListener('click', startVoiceListening);
+      document.getElementById('btnMorning').addEventListener('click', () => reportMorningBriefing(false));
+      document.getElementById('btnMarket').addEventListener('click', reportMarket);
+      document.getElementById('btn163803').addEventListener('click', () => reportLeftSwipeList(false));
+      document.getElementById('btnWatchlist').addEventListener('click', reportWatchlist);
+      document.getElementById('btnRepeat').addEventListener('click', () => speak(lastSpokenText, false));
+      document.getElementById('btnStop').addEventListener('click', () => {
+        pendingAutoBriefing = null;
+        stopSpeaking();
+        statusText.textContent = '⏹️ 已停止朗读';
+      });
+      document.getElementById('btnHelp').addEventListener('click', speakHelp);
+
+      // 自动早报开关
+      const btnAutoMorning = document.getElementById('btnAutoMorning');
+      function updateAutoMorningUI() {
+        btnAutoMorning.textContent = autoMorningEnabled ? '已开启' : '已关闭';
+        btnAutoMorning.classList.toggle('active', autoMorningEnabled);
+        btnAutoMorning.setAttribute('aria-pressed', String(autoMorningEnabled));
+      }
+      updateAutoMorningUI();
+      btnAutoMorning.addEventListener('click', () => {
+        autoMorningEnabled = !autoMorningEnabled;
+        localStorage.setItem('grandpa_auto_morning', String(autoMorningEnabled));
+        updateAutoMorningUI();
+        speak(autoMorningEnabled ? '已开启打开页面自动播报今日早报。' : '已关闭自动播报早报，您随时可以手动点击按钮收听。', false);
+      });
+
+      btnAskText.addEventListener('click', () => {
+        buzz(35);
+        clearTimeout(autoQueryTimer);
+        handleQuestion(queryInput.value);
+      });
+      queryInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          clearTimeout(autoQueryTimer);
+          handleQuestion(queryInput.value);
+        }
+      });
+
+      // 大陆安卓手机语音输入法联动：用讯飞/搜狗/微信/华为/小米语音键盘说完后，
+      // 停顿 1.6 秒自动触发查询并朗读，盲人爷爷无需再去摸“播报”按钮！
+      let autoQueryTimer = null;
+      queryInput.addEventListener('input', () => {
+        clearTimeout(autoQueryTimer);
+        const val = queryInput.value.trim();
+        if (val.length >= 2) {
+          autoQueryTimer = setTimeout(() => {
+            if (queryInput.value.trim() === val) {
+              queryInput.blur();
+              handleQuestion(val);
+            }
+          }, 1600);
+        }
+      });
+
+      // 所有快捷大按钮加震动触觉反馈
+      document.querySelectorAll('.btn-big').forEach(b => {
+        b.addEventListener('click', () => buzz(b.id === 'btnStop' ? 120 : 35));
+      });
+
+      // ========================
+      // 10. 安卓单手盲操手势（长按屏幕说话 / 左右上滑快捷播报）
+      // ========================
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let touchStartTime = 0;
+      let longPressTimer = null;
+      let longPressTriggered = false;
+
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        const targetTag = (e.target && e.target.tagName) || '';
+        if (targetTag === 'INPUT' || targetTag === 'TEXTAREA') return;
+
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        touchStartTime = Date.now();
+        longPressTriggered = false;
+
+        clearTimeout(longPressTimer);
+        longPressTimer = setTimeout(() => {
+          longPressTriggered = true;
+          startVoiceListening();
+        }, 550);
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (e.touches.length !== 1) return;
+        const dx = Math.abs(e.touches[0].clientX - touchStartX);
+        const dy = Math.abs(e.touches[0].clientY - touchStartY);
+        if (dx > 20 || dy > 20) clearTimeout(longPressTimer);
+      }, { passive: true });
+
+      document.addEventListener('touchend', (e) => {
+        clearTimeout(longPressTimer);
+        if (longPressTriggered) return;
+        const targetTag = (e.target && e.target.tagName) || '';
+        if (targetTag === 'INPUT' || targetTag === 'TEXTAREA') return;
+
+        const touch = e.changedTouches && e.changedTouches[0];
+        if (!touch) return;
+        const dx = touch.clientX - touchStartX;
+        const dy = touch.clientY - touchStartY;
+        const dt = Date.now() - touchStartTime;
+
+        // 快速向右滑动：在「今日早报」与「选定股票/基金」之间来回切换
+        if (dt < 500) {
+          if (dx > 95 && Math.abs(dy) < 60) {
+            toggleRightSwipeMode();
+          }
+        }
+      }, { passive: true });
+
+      // 语速按钮
+      document.querySelectorAll('.speed-group .btn-small').forEach(btn => {
+        const r = parseFloat(btn.dataset.rate);
+        if (Math.abs(r - speechRate) < 0.02) btn.classList.add('active');
+        else btn.classList.remove('active');
+
+        btn.addEventListener('click', () => {
+          speechRate = r;
+          localStorage.setItem('grandpa_rate', String(r));
+          document.querySelectorAll('.speed-group .btn-small').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          speak('语速已调整好，您听现在的速度合适吗？', false);
+        });
+      });
+
+      // 电脑键盘快捷键：按空格键直接说话，按 Escape 停止朗读
+      document.addEventListener('keydown', (e) => {
+        const tag = (document.activeElement && document.activeElement.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          startVoiceListening();
+        } else if (e.code === 'Escape') {
+          stopSpeaking();
+          statusText.textContent = '⏹️ 已停止朗读';
+        }
+      });
+
+      renderLeftSwipeList();
+      renderWatchlist();
+
+      // ========================
+      // 11. 原生安卓 App 回调接口（长按音量下键说话 & 原生语音播报状态）
+      // ========================
+      window.onNativeSpeakStart = () => {
+        statusText.textContent = '🔊 正在为您朗读...';
+      };
+      window.onNativeSpeakDone = () => {
+        statusText.textContent = '✅ 朗读完成（长按手机侧边音量下键，或点大按钮继续提问）';
+      };
+      window.onNativeListenState = (listening) => {
+        isListening = Boolean(listening);
+        btnVoice.classList.toggle('listening', isListening);
+        if (isListening) {
+          voiceLabel.textContent = '🔴 正在听您说话（松开音量键即查）';
+          voiceHint.textContent = '请慢慢说出您想问的股市或股票名称';
+          statusText.textContent = '🎙️ 正在聆听，请说话...';
+          playBeep(780, 0.14);
+        } else {
+          voiceLabel.textContent = '🎙️ 长按音量下键 或 点此说话';
+          voiceHint.textContent = '松手自动查行情 · 向右滑在早报与选定股票间切换';
+        }
+      };
+      window.handleNativeVoiceResult = (text) => {
+        playBeep(1040, 0.1);
+        queryInput.value = text;
+        handleQuestion(text);
+      };
+      window.handleNativeVoiceError = (reason) => {
+        if (reason === 'no_speech') {
+          speak('爷爷，刚才没听清您的声音，请再长按一下音量下键慢慢说。');
+        } else {
+          focusVoiceKeyboard('手机未启用系统语音识别，已为您打开输入框，直接按键盘上的小话筒说话，说完停一下就会自动播报。');
+        }
+      };
+
+      if (hasAndroidBridge()) {
+        voiceLabel.textContent = '🎙️ 长按音量下键 或 点此说话';
+        voiceHint.textContent = '对讲机手感：按住侧边音量下键说话，松手立刻播报';
+        const tipEl = document.querySelector('.gesture-tip');
+        if (tipEl) {
+          tipEl.innerHTML = '🔊 <strong>长按侧边音量下键</strong>说话（短按调音量）｜<strong>向右滑</strong>切换「早报 / 选定股票」';
+        }
+      }
+
+      // 页面打开后自动拉取并播报今日早报
+      if (autoMorningEnabled) {
+        // 稍等 350ms 让浏览器加载完中文语音包再播报
+        setTimeout(() => {
+          pickChineseVoice();
+          reportMorningBriefing(true);
+        }, 350);
+      } else {
+        outputText.textContent = '爷爷您好！请点击最上面的黄色大按钮，直接问我今天股市怎么样，或者点下面的“听今日股市早报”。';
+      }
+    })();
+  </script>
+</body>
+</html>
